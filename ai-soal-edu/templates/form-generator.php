@@ -28,7 +28,7 @@ $selected_mapel = $atts['mapel'] ?? '';
 
 <div class="ai-soal-edu-container">
     <form class="ai-soal-edu-form" method="post">
-        <h2><?php _e('Generate Soal AI', 'ai-soal-edu'); ?></h2>
+        <h2><?php _e('Pintar Latihan Soal', 'ai-soal-edu'); ?></h2>
 
         <div class="form-group">
             <label for="jenjang"><?php _e('Jenjang Pendidikan', 'ai-soal-edu'); ?> <span style="color: red;">*</span></label>
@@ -69,6 +69,24 @@ $selected_mapel = $atts['mapel'] ?? '';
                     <?php endforeach; ?>
                 <?php endif; ?>
             </select>
+        </div>
+
+        <div class="form-group">
+            <label for="tipe_soal"><?php _e('Tipe Soal', 'ai-soal-edu'); ?> <span style="color: red;">*</span></label>
+            <select id="tipe_soal" name="tipe_soal" required>
+                <option value=""><?php _e('Pilih Tipe Soal', 'ai-soal-edu'); ?></option>
+                <?php
+                $jenjang = $atts['jenjang'] ?? '';
+                $kelas = intval($atts['kelas'] ?? 0);
+                $tipe_options = $shortcodes->get_tipe_soal_options($jenjang, $kelas);
+
+                foreach ($tipe_options as $key => $label): ?>
+                    <option value="<?php echo esc_attr($key); ?>">
+                        <?php echo esc_html($label); ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+            <small><?php _e('Tipe soal disesuaikan dengan jenjang dan kelas.', 'ai-soal-edu'); ?></small>
         </div>
 
         <div class="form-group">

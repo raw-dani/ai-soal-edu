@@ -333,7 +333,7 @@ class AI_Soal_Edu_API_Engine {
     /**
      * Generate questions using OpenAI API
      */
-    public function generate_questions($jenjang, $kelas, $mata_pelajaran, $topik, $jumlah_soal = 10) {
+    public function generate_questions($jenjang, $kelas, $mata_pelajaran, $tipe_soal, $topik, $jumlah_soal = 10) {
         // Validate API key
         if (empty($this->api_key)) {
             return new WP_Error('missing_api_key', __('OpenAI API key is not configured.', 'ai-soal-edu'));
@@ -351,7 +351,7 @@ class AI_Soal_Edu_API_Engine {
         }
 
         // Build prompt
-        $prompt = $this->build_prompt($jenjang, $kelas, $mata_pelajaran, $topik, $jumlah_soal);
+        $prompt = $this->build_prompt($jenjang, $kelas, $mata_pelajaran, $tipe_soal, $topik, $jumlah_soal);
 
         // Prepare API request
         $body = array(
@@ -711,16 +711,62 @@ Detail soal dan jawaban siswa:
     }
 
     /**
-     * Build prompt for OpenAI
+     * Build prompt for OpenAI based on question type
      */
-    private function build_prompt($jenjang, $kelas, $mata_pelajaran, $topik, $jumlah_soal) {
-        $prompt = "Buatkan {$jumlah_soal} soal pilihan ganda untuk jenjang {$jenjang} kelas {$kelas}, mata pelajaran {$mata_pelajaran}";
+    private function build_prompt($jenjang, $kelas, $mata_pelajaran, $tipe_soal, $topik, $jumlah_soal) {
+        $prompt = "Buatkan {$jumlah_soal} soal {$this->get_tipe_soal_label($tipe_soal)} untuk jenjang {$jenjang} kelas {$kelas}, mata pelajaran {$mata_pelajaran}";
 
         if (!empty($topik)) {
             $prompt .= ", topik {$topik}";
         }
 
-        $prompt .= ".
+        $prompt .= ".";
+
+        // Add specific instructions based on question type
+        switch ($tipe_soal) {
+            case 'pilihan-ganda':
+                $prompt .= $this->build_pilihan_ganda_prompt($jumlah_soal);
+                break;
+
+            case 'benar-salah':
+                $prompt .= $this->build_benar_salah_prompt($jumlah_soal);
+                break;
+
+            case 'menjodohkan':
+                $prompt .= $this->build_menjodohkan_prompt($jumlah_soal);
+                break;
+
+            case 'pilihan-ganda-kompleks':
+                $prompt .= $this->build_pilihan_ganda_kompleks_prompt($jumlah_soal);
+                break;
+
+            default:
+                $prompt .= $this->build_pilihan_ganda_prompt($jumlah_soal);
+                break;
+        }
+
+        return $prompt;
+    }
+
+    /**
+     * Get human-readable label for question type
+     */
+    private function get_tipe_soal_label($tipe_soal) {
+        $labels = array(
+            'pilihan-ganda' => 'pilihan ganda (A/B/C/D)',
+            'benar-salah' => 'benar/salah (True/False)',
+            'menjodohkan' => 'menjodohkan (matching)',
+            'pilihan-ganda-kompleks' => 'pilihan ganda kompleks (multiple correct answers)'
+        );
+
+        return isset($labels[$tipe_soal]) ? $labels[$tipe_soal] : 'pilihan ganda';
+    }
+
+    /**
+     * Build prompt for multiple choice questions
+     */
+    private function build_pilihan_ganda_prompt($jumlah_soal) {
+        return "
 
 INSTRUKSI KHUSUS UNTUK VARIASI JAWABAN:
 - JAWABAN BENAR HARUS BERVARIASI dan TIDAK TERKONSENTRASI di satu opsi
@@ -728,7 +774,6 @@ INSTRUKSI KHUSUS UNTUK VARIASI JAWABAN:
 - Pastikan setiap opsi (A, B, C, D) mendapat kesempatan sebagai jawaban benar
 - Hindari pola dimana A selalu benar atau B selalu benar
 - Untuk {$jumlah_soal} soal, distribusikan jawaban benar secara seimbang
-- Buat opsi-opsi yang menantang tapi masuk akal
 
 INSTRUKSI PENTING:
 - Output HARUS berupa JSON murni tanpa teks tambahan apapun di luar JSON
@@ -755,14 +800,137 @@ Format output JSON yang valid:
 }
 
 Persyaratan:
-- Soal sesuai dengan kurikulum {$jenjang} kelas {$kelas}
-- Tingkat kesulitan sesuai dengan kemampuan siswa kelas {$kelas}
+- Soal sesuai dengan kurikulum jenjang dan kelas yang dipilih
+- Tingkat kesulitan sesuai dengan kemampuan siswa
 - Jawaban benar hanya satu dan BERVARIASI (A, B, C, D secara merata)
 - Setiap opsi memiliki peluang yang sama untuk menjadi jawaban benar
-- Penjelasan detail dan edukatif sesuai level pemahaman kelas {$kelas}
+- Penjelasan detail dan edukatif sesuai level pemahaman siswa
 - JSON harus valid dan dapat diparse tanpa kesalahan";
+    }
 
-        return $prompt;
+    /**
+     * Build prompt for true/false questions
+     */
+    private function build_benar_salah_prompt($jumlah_soal) {
+        return "
+
+INSTRUKSI KHUSUS:
+- Setiap soal berupa pernyataan yang harus dinilai BENAR atau SALAH
+- Jawaban benar harus bervariasi (sebagian benar, sebagian salah)
+- Buat pernyataan yang menantang dan tidak terlalu jelas
+- Sertakan penjelasan mengapa pernyataan tersebut benar atau salah
+
+INSTRUKSI PENTING:
+- Output HARUS berupa JSON murni tanpa teks tambahan apapun di luar JSON
+- MULAI langsung dengan karakter '{' dan AKHIRI dengan karakter '}'
+
+Format output JSON yang valid:
+{
+  \"questions\": [
+    {
+      \"id\": 1,
+      \"question\": \"Pernyataan lengkap di sini?\",
+      \"options\": {
+        \"A\": \"Benar\",
+        \"B\": \"Salah\"
+      },
+      \"correct_answer\": \"A\",
+      \"explanation\": \"Penjelasan mengapa pernyataan ini benar/salah.\"
+    }
+  ]
+}
+
+Persyaratan:
+- Soal berupa pernyataan yang perlu dinilai benar/salah
+- Jawaban bervariasi antara benar dan salah
+- Penjelasan detail dan edukatif
+- Tingkat kesulitan sesuai jenjang dan kelas";
+    }
+
+    /**
+     * Build prompt for matching questions
+     */
+    private function build_menjodohkan_prompt($jumlah_soal) {
+        return "
+
+INSTRUKSI KHUSUS:
+- Buat soal menjodohkan dengan 2 kolom (misalnya: istilah → pengertian)
+- Setiap soal memiliki 4-6 pasangan yang perlu dicocokkan
+- Siswa harus memasangkan item dari kolom kiri ke kolom kanan
+- Pastikan hanya ada satu pasangan yang benar untuk setiap item
+
+INSTRUKSI PENTING:
+- Output HARUS berupa JSON murni tanpa teks tambahan apapun di luar JSON
+- MULAI langsung dengan karakter '{' dan AKHIRI dengan karakter '}'
+
+Format output JSON yang valid:
+{
+  \"questions\": [
+    {
+      \"id\": 1,
+      \"question\": \"Jodohkanlah item di kolom kiri dengan yang tepat di kolom kanan:\",
+      \"pairs\": {
+        \"1\": {\"left\": \"Item kiri 1\", \"right\": \"Item kanan 1\"},
+        \"2\": {\"left\": \"Item kiri 2\", \"right\": \"Item kanan 2\"},
+        \"3\": {\"left\": \"Item kiri 3\", \"right\": \"Item kanan 3\"},
+        \"4\": {\"left\": \"Item kiri 4\", \"right\": \"Item kanan 4\"}
+      },
+      \"correct_matches\": {
+        \"1\": \"1\",
+        \"2\": \"2\",
+        \"3\": \"3\",
+        \"4\": \"4\"
+      },
+      \"explanation\": \"Penjelasan cara menjodohkan dengan benar.\"
+    }
+  ]
+}
+
+Persyaratan:
+- Format khusus untuk soal menjodohkan
+- Jelas dan mudah dipahami siswa
+- Tingkat kesulitan sesuai jenjang dan kelas";
+    }
+
+    /**
+     * Build prompt for complex multiple choice (multiple correct answers)
+     */
+    private function build_pilihan_ganda_kompleks_prompt($jumlah_soal) {
+        return "
+
+INSTRUKSI KHUSUS:
+- Setiap soal memiliki LEBIH DARI SATU jawaban yang benar
+- Siswa harus memilih semua opsi yang benar
+- Minimal 2 jawaban benar, maksimal 3 jawaban benar per soal
+- Opsi-opsi harus menantang dan memerlukan pemahaman mendalam
+
+INSTRUKSI PENTING:
+- Output HARUS berupa JSON murni tanpa teks tambahan apapun di luar JSON
+- MULAI langsung dengan karakter '{' dan AKHIRI dengan karakter '}'
+
+Format output JSON yang valid:
+{
+  \"questions\": [
+    {
+      \"id\": 1,
+      \"question\": \"Pertanyaan lengkap di sini? (Pilih semua yang benar)\",
+      \"options\": {
+        \"A\": \"Opsi A\",
+        \"B\": \"Opsi B\",
+        \"C\": \"Opsi C\",
+        \"D\": \"Opsi D\"
+      },
+      \"correct_answer\": [\"A\", \"C\"],
+      \"explanation\": \"Penjelasan mengapa A dan C benar, sedangkan B dan D salah.\"
+    }
+  ]
+}
+
+Persyaratan:
+- correct_answer berupa ARRAY yang berisi multiple jawaban benar
+- Siswa harus memilih semua jawaban yang benar
+- Penjelasan detail untuk setiap opsi
+- Tingkat kesulitan lebih tinggi dari soal biasa";
     }
 
     /**

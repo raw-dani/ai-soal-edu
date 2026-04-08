@@ -76,6 +76,7 @@
                 jenjang: $form.find('#jenjang').val(),
                 kelas: $form.find('#kelas').val(),
                 mata_pelajaran: $form.find('#mata_pelajaran').val(),
+                tipe_soal: $form.find('#tipe_soal').val(),
                 topik: $form.find('#topik').val(),
                 jumlah_soal: $form.find('#jumlah_soal').val()
             };
@@ -156,9 +157,10 @@
             const jenjang = $form.find('#jenjang').val();
             const kelas = $form.find('#kelas').val();
             const mataPelajaran = $form.find('#mata_pelajaran').val();
+            const tipeSoal = $form.find('#tipe_soal').val();
             const jumlahSoal = parseInt($form.find('#jumlah_soal').val());
 
-            if (!jenjang || !kelas || !mataPelajaran) {
+            if (!jenjang || !kelas || !mataPelajaran || !tipeSoal) {
                 alert(ai_soal_edu_ajax.strings.error || 'Mohon lengkapi semua field yang diperlukan.');
                 return false;
             }
@@ -852,6 +854,7 @@
             const jenjang = $(e.target).val();
             const $kelasSelect = $('#kelas');
             const $mapelSelect = $('#mata_pelajaran');
+            const $tipeSoalSelect = $('#tipe_soal');
 
             // Clear kelas options
             $kelasSelect.empty().append('<option value="">Pilih Kelas</option>');
@@ -859,11 +862,20 @@
             // Clear mata pelajaran options
             $mapelSelect.empty().append('<option value="">Pilih Mata Pelajaran</option>');
 
+            // Clear tipe soal options
+            $tipeSoalSelect.empty().append('<option value="">Pilih Tipe Soal</option>');
+
             if (jenjang) {
                 // Update kelas options based on jenjang
                 const kelasOptions = this.getKelasOptions(jenjang);
                 Object.keys(kelasOptions).forEach(value => {
                     $kelasSelect.append(`<option value="${value}">${kelasOptions[value]}</option>`);
+                });
+
+                // Update tipe soal options based on jenjang (default kelas 0)
+                const tipeSoalOptions = this.getTipeSoalOptions(jenjang, 0);
+                Object.keys(tipeSoalOptions).forEach(key => {
+                    $tipeSoalSelect.append(`<option value="${key}">${tipeSoalOptions[key]}</option>`);
                 });
             }
         }
@@ -872,15 +884,25 @@
             const jenjang = $('#jenjang').val();
             const kelas = $(e.target).val();
             const $mapelSelect = $('#mata_pelajaran');
+            const $tipeSoalSelect = $('#tipe_soal');
 
             // Clear mata pelajaran options
             $mapelSelect.empty().append('<option value="">Pilih Mata Pelajaran</option>');
+
+            // Clear tipe soal options
+            $tipeSoalSelect.empty().append('<option value="">Pilih Tipe Soal</option>');
 
             if (jenjang && kelas) {
                 // Update mata pelajaran options based on jenjang and kelas
                 const options = this.getMapelOptions(jenjang, parseInt(kelas));
                 Object.keys(options).forEach(key => {
                     $mapelSelect.append(`<option value="${key}">${options[key]}</option>`);
+                });
+
+                // Update tipe soal options based on jenjang and kelas
+                const tipeSoalOptions = this.getTipeSoalOptions(jenjang, parseInt(kelas));
+                Object.keys(tipeSoalOptions).forEach(key => {
+                    $tipeSoalSelect.append(`<option value="${key}">${tipeSoalOptions[key]}</option>`);
                 });
             }
         }
@@ -910,9 +932,56 @@
             return options[jenjang] || {};
         }
 
+        getTipeSoalOptions(jenjang = '', kelas = 0) {
+            kelas = parseInt(kelas);
+            const options = {};
+
+            // Always include "all types" option
+            options['semua-tipe-soal'] = '🎲 Semua Tipe Soal (Campuran)';
+
+            // Base options for all levels
+            options['pilihan-ganda'] = '📝 Pilihan Ganda (A/B/C/D)';
+
+            switch (jenjang) {
+                case 'SD':
+                    options['pilihan-ganda'] = '📝 Pilihan Ganda (A/B/C/D)';
+                    options['benar-salah'] = '✅ Benar/Salah (True/False)';
+
+                    if (kelas >= 4) {
+                        options['menjodohkan'] = '🔗 Menjodohkan (Matching)';
+                    }
+                    break;
+
+                case 'SMP':
+                    options['pilihan-ganda'] = '📝 Pilihan Ganda (A/B/C/D)';
+                    options['benar-salah'] = '✅ Benar/Salah (True/False)';
+                    options['menjodohkan'] = '🔗 Menjodohkan (Matching)';
+                    options['pilihan-ganda-kompleks'] = '🎯 Pilihan Ganda Kompleks (Multiple Correct)';
+                    break;
+
+                case 'SMA':
+                    options['pilihan-ganda'] = '📝 Pilihan Ganda (A/B/C/D)';
+                    options['benar-salah'] = '✅ Benar/Salah (True/False)';
+                    options['menjodohkan'] = '🔗 Menjodohkan (Matching)';
+                    options['pilihan-ganda-kompleks'] = '🎯 Pilihan Ganda Kompleks (Multiple Correct)';
+                    break;
+
+                default:
+                    // Default fallback
+                    options['pilihan-ganda'] = '📝 Pilihan Ganda (A/B/C/D)';
+                    options['benar-salah'] = '✅ Benar/Salah (True/False)';
+                    break;
+            }
+
+            return options;
+        }
+
         getMapelOptions(jenjang, kelas = 0) {
             const options = {};
             kelas = parseInt(kelas);
+
+            // Always include "all subjects" option
+            options['semua-mata-pelajaran'] = '🎲 Semua Mata Pelajaran (Campuran)';
 
             switch (jenjang) {
                 case 'SD':

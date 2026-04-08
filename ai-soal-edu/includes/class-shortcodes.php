@@ -144,6 +144,7 @@ class AI_Soal_Edu_Shortcodes {
                 if ($kelas >= 1 && $kelas <= 2) {
                     // Kelas 1-2 SD
                     $options = array(
+                        'semua-mata-pelajaran' => '🎲 Semua Mata Pelajaran (Campuran)',
                         'bahasa-indonesia' => __('Bahasa Indonesia', 'ai-soal-edu'),
                         'matematika' => __('Matematika', 'ai-soal-edu'),
                         'pjok' => __('Pendidikan Jasmani, Olahraga, dan Kesehatan', 'ai-soal-edu'),
@@ -153,6 +154,7 @@ class AI_Soal_Edu_Shortcodes {
                 } elseif ($kelas >= 3 && $kelas <= 4) {
                     // Kelas 3-4 SD
                     $options = array(
+                        'semua-mata-pelajaran' => '🎲 Semua Mata Pelajaran (Campuran)',
                         'bahasa-indonesia' => __('Bahasa Indonesia', 'ai-soal-edu'),
                         'bahasa-inggris' => __('Bahasa Inggris', 'ai-soal-edu'),
                         'ipas' => __('Ilmu Pengetahuan Alam dan Sosial', 'ai-soal-edu'),
@@ -164,6 +166,7 @@ class AI_Soal_Edu_Shortcodes {
                 } elseif ($kelas >= 5 && $kelas <= 6) {
                     // Kelas 5-6 SD
                     $options = array(
+                        'semua-mata-pelajaran' => '🎲 Semua Mata Pelajaran (Campuran)',
                         'bahasa-indonesia' => __('Bahasa Indonesia', 'ai-soal-edu'),
                         'bahasa-inggris' => __('Bahasa Inggris', 'ai-soal-edu'),
                         'ipas' => __('Ilmu Pengetahuan Alam dan Sosial', 'ai-soal-edu'),
@@ -174,6 +177,7 @@ class AI_Soal_Edu_Shortcodes {
                 } else {
                     // Default untuk SD jika kelas tidak valid
                     $options = array(
+                        'semua-mata-pelajaran' => '🎲 Semua Mata Pelajaran (Campuran)',
                         'bahasa-indonesia' => __('Bahasa Indonesia', 'ai-soal-edu'),
                         'matematika' => __('Matematika', 'ai-soal-edu'),
                     );
@@ -183,6 +187,7 @@ class AI_Soal_Edu_Shortcodes {
             case 'SMP':
                 // Mata pelajaran SMP sesuai kurikulum
                 $options = array(
+                    'semua-mata-pelajaran' => '🎲 Semua Mata Pelajaran (Campuran)',
                     'bahasa-indonesia' => __('Bahasa Indonesia', 'ai-soal-edu'),
                     'bahasa-inggris' => __('Bahasa Inggris', 'ai-soal-edu'),
                     'ipa' => __('Ilmu Pengetahuan Alam', 'ai-soal-edu'),
@@ -199,6 +204,7 @@ class AI_Soal_Edu_Shortcodes {
                 if ($kelas == 10) {
                     // Kelas 10 SMA
                     $options = array(
+                        'semua-mata-pelajaran' => '🎲 Semua Mata Pelajaran (Campuran)',
                         'bahasa-indonesia' => __('Bahasa Indonesia', 'ai-soal-edu'),
                         'bahasa-inggris' => __('Bahasa Inggris', 'ai-soal-edu'),
                         'biologi' => __('Biologi', 'ai-soal-edu'),
@@ -217,6 +223,7 @@ class AI_Soal_Edu_Shortcodes {
                 } elseif ($kelas >= 11 && $kelas <= 12) {
                     // Kelas 11-12 SMA
                     $options = array(
+                        'semua-mata-pelajaran' => '🎲 Semua Mata Pelajaran (Campuran)',
                         'antropologi' => __('Antropologi', 'ai-soal-edu'),
                         'bahasa-asing' => __('Bahasa Asing', 'ai-soal-edu'),
                         'bahasa-indonesia' => __('Bahasa Indonesia', 'ai-soal-edu'),
@@ -240,6 +247,7 @@ class AI_Soal_Edu_Shortcodes {
                 } else {
                     // Default untuk SMA jika kelas tidak valid
                     $options = array(
+                        'semua-mata-pelajaran' => '🎲 Semua Mata Pelajaran (Campuran)',
                         'bahasa-indonesia' => __('Bahasa Indonesia', 'ai-soal-edu'),
                         'matematika' => __('Matematika', 'ai-soal-edu'),
                         'bahasa-inggris' => __('Bahasa Inggris', 'ai-soal-edu'),
@@ -250,6 +258,7 @@ class AI_Soal_Edu_Shortcodes {
             default:
                 // Default options when no jenjang is selected
                 $options = array(
+                    'semua-mata-pelajaran' => '🎲 Semua Mata Pelajaran (Campuran)',
                     '' => __('Pilih Jenjang dan Kelas dulu', 'ai-soal-edu')
                 );
                 break;
@@ -300,6 +309,53 @@ class AI_Soal_Edu_Shortcodes {
                 $options = array(
                     '' => __('Pilih Jenjang dulu', 'ai-soal-edu')
                 );
+                break;
+        }
+
+        return $options;
+    }
+
+    /**
+     * Get available question types based on jenjang and kelas
+     */
+    public function get_tipe_soal_options($jenjang = '', $kelas = 0) {
+        $kelas = intval($kelas);
+        $options = array();
+
+        // Always include "all types" option
+        $options['semua-tipe-soal'] = '🎲 Semua Tipe Soal (Campuran)';
+
+        // Base options for all levels
+        $options['pilihan-ganda'] = '📝 Pilihan Ganda (A/B/C/D)';
+
+        switch ($jenjang) {
+            case 'SD':
+                $options['pilihan-ganda'] = '📝 Pilihan Ganda (A/B/C/D)';
+                $options['benar-salah'] = '✅ Benar/Salah (True/False)';
+
+                if ($kelas >= 4) {
+                    $options['menjodohkan'] = '🔗 Menjodohkan (Matching)';
+                }
+                break;
+
+            case 'SMP':
+                $options['pilihan-ganda'] = '📝 Pilihan Ganda (A/B/C/D)';
+                $options['benar-salah'] = '✅ Benar/Salah (True/False)';
+                $options['menjodohkan'] = '🔗 Menjodohkan (Matching)';
+                $options['pilihan-ganda-kompleks'] = '🎯 Pilihan Ganda Kompleks (Multiple Correct)';
+                break;
+
+            case 'SMA':
+                $options['pilihan-ganda'] = '📝 Pilihan Ganda (A/B/C/D)';
+                $options['benar-salah'] = '✅ Benar/Salah (True/False)';
+                $options['menjodohkan'] = '🔗 Menjodohkan (Matching)';
+                $options['pilihan-ganda-kompleks'] = '🎯 Pilihan Ganda Kompleks (Multiple Correct)';
+                break;
+
+            default:
+                // Default fallback
+                $options['pilihan-ganda'] = '📝 Pilihan Ganda (A/B/C/D)';
+                $options['benar-salah'] = '✅ Benar/Salah (True/False)';
                 break;
         }
 

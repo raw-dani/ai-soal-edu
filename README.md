@@ -24,7 +24,7 @@ Plugin WordPress untuk menghasilkan soal ujian SD, SMP, SMA secara otomatis meng
 
 1. **Download atau Clone Repository**
    ```bash
-   git clone https://github.com/yourusername/ai-soal-edu.git
+   git clone https://github.com/raw-dani/ai-soal-edu.git
    ```
 
 2. **Upload ke WordPress**
@@ -227,8 +227,8 @@ ai-soal-edu/
 ## Support
 
 Untuk support atau pertanyaan:
-- Email: your-email@example.com
-- GitHub Issues: https://github.com/yourusername/ai-soal-edu/issues
+- Email: rohmataliwardani@gmail.com
+- GitHub Issues: https://github.com/raw-dani/ai-soal-edu/issues
 
 ## License
 

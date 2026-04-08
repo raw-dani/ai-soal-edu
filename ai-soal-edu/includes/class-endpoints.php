@@ -86,6 +86,7 @@ class AI_Soal_Edu_Endpoints {
                 $jenjang,
                 $kelas,
                 $mata_pelajaran,
+                $tipe_soal,
                 $topik,
                 $jumlah_soal
             );
@@ -154,13 +155,14 @@ class AI_Soal_Edu_Endpoints {
         $jenjang = sanitize_text_field($_POST['jenjang'] ?? '');
         $kelas = intval($_POST['kelas'] ?? 0);
         $mata_pelajaran = sanitize_text_field($_POST['mata_pelajaran'] ?? '');
+        $tipe_soal = sanitize_text_field($_POST['tipe_soal'] ?? '');
         $topik = sanitize_text_field($_POST['topik'] ?? '');
         $jumlah_soal = intval($_POST['jumlah_soal'] ?? 10);
 
         // Validate required fields
-        if (empty($jenjang) || empty($kelas) || empty($mata_pelajaran)) {
+        if (empty($jenjang) || empty($kelas) || empty($mata_pelajaran) || empty($tipe_soal)) {
             wp_send_json_error(array(
-                'message' => __('Jenjang, kelas, and mata pelajaran are required.', 'ai-soal-edu')
+                'message' => __('Jenjang, kelas, mata pelajaran, and tipe soal are required.', 'ai-soal-edu')
             ));
             return;
         }
