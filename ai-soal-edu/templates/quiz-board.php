@@ -1,122 +1,122 @@
 <?php
 /**
- * Quiz Board Template
- *
- * @var array $questions Array of question data
- * @var int $session_id Quiz session ID
+ * Quiz Board Shell Template
+ * Rendered hidden inside form-generator / quiz-history container and hydrated dynamically by app.js.
  */
 
-// Prevent direct access
 if (!defined('ABSPATH')) {
     exit;
 }
-
-// Validate required variables
-if (!isset($questions) || !is_array($questions)) {
-    echo '<p>' . __('Error: Questions data not available.', 'ai-soal-edu') . '</p>';
-    return;
-}
-
-if (!isset($session_id) || !is_numeric($session_id)) {
-    echo '<p>' . __('Error: Session ID not available.', 'ai-soal-edu') . '</p>';
-    return;
-}
-
-$total_questions = count($questions);
-
 ?>
 
-<div class="quiz-container" data-session-id="<?php echo esc_attr($session_id); ?>">
-    <div class="quiz-header">
-        <h3><?php printf(__('Kuis - %d Soal', 'ai-soal-edu'), $total_questions); ?></h3>
-        <div class="timer">Waktu: 30:00</div>
-    </div>
-
-    <div class="question-container">
-        <?php foreach ($questions as $index => $question): ?>
-            <?php
-            $question_number = $index + 1;
-            $is_first = ($index === 0);
-            $is_last = ($index === $total_questions - 1);
-            ?>
-            <div class="question <?php echo $is_first ? 'active' : ''; ?>" id="question-<?php echo $question_number; ?>" style="display: <?php echo $is_first ? 'block' : 'none'; ?>;">
-                <div class="question-number">
-                    <?php printf(__('Soal %d dari %d', 'ai-soal-edu'), $question_number, $total_questions); ?>
-                </div>
-
-                <div class="question-text">
-                    <?php echo wp_kses_post($question['question']); ?>
-                </div>
-
-                <ul class="options">
-                    <?php
-                    $option_keys = array_keys($question['options']);
-                    sort($option_keys); // Ensure consistent order
-
-                    foreach ($option_keys as $option_key):
-                        $option_text = $question['options'][$option_key];
-                    ?>
-                        <li class="option">
-                            <label>
-                                <input type="radio"
-                                       name="question_<?php echo $question_number; ?>"
-                                       value="<?php echo esc_attr($option_key); ?>"
-                                       data-question-id="<?php echo $question_number; ?>">
-                                <span class="option-text">
-                                    <strong><?php echo esc_html($option_key); ?>.</strong> <?php echo wp_kses_post($option_text); ?>
-                                </span>
-                            </label>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-
-                <?php if (isset($question['explanation'])): ?>
-                    <div class="explanation" style="display: none; margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 6px; border-left: 4px solid #28a745;">
-                        <strong><?php _e('Pembahasan:', 'ai-soal-edu'); ?></strong><br>
-                        <?php echo wp_kses_post($question['explanation']); ?>
-                    </div>
-                <?php endif; ?>
+<div class="quiz-workspace" id="ai-soal-quiz-workspace" style="display: none;">
+    <div class="quiz-container" data-session-id="">
+        <div class="quiz-header">
+            <div class="quiz-header-top">
+                <h3 id="quiz-title"><?php esc_html_e('Ujian & Latihan', 'ai-soal-edu'); ?></h3>
+                <div class="quiz-meta-badges" id="quiz-meta-badges"></div>
             </div>
-        <?php endforeach; ?>
-    </div>
 
-    <div class="quiz-navigation">
-        <button type="button" class="btn-nav btn-prev" disabled>
-            <?php _e('Sebelumnya', 'ai-soal-edu'); ?>
-        </button>
+            <div class="quiz-header-controls">
+                <div class="exam-font-controls" role="group" aria-label="<?php esc_attr_e('Ukuran Teks Soal', 'ai-soal-edu'); ?>">
+                    <button type="button" class="btn-font-size" data-size="sm" title="<?php esc_attr_e('Teks Kecil', 'ai-soal-edu'); ?>">A-</button>
+                    <button type="button" class="btn-font-size is-active" data-size="md" title="<?php esc_attr_e('Teks Normal', 'ai-soal-edu'); ?>">A</button>
+                    <button type="button" class="btn-font-size" data-size="lg" title="<?php esc_attr_e('Teks Besar', 'ai-soal-edu'); ?>">A+</button>
+                </div>
 
-        <div class="quiz-progress">
-            <span id="current-question">1</span> / <?php echo $total_questions; ?>
+                <button type="button" class="btn-focus-toggle" id="btn-toggle-focus" aria-pressed="false" title="<?php esc_attr_e('Masuk ke tampilan bebas gangguan untuk konsentrasi penuh', 'ai-soal-edu'); ?>">
+                    <?php echo AI_Soal_Edu_Icons::get('target'); ?> <?php esc_html_e('Mode Fokus', 'ai-soal-edu'); ?>
+                </button>
+
+                <div class="timer" id="quiz-timer" aria-live="off"><?php echo AI_Soal_Edu_Icons::get('clock'); ?> <span id="quiz-timer-text"><?php esc_html_e('Waktu: --:--', 'ai-soal-edu'); ?></span></div>
+            </div>
         </div>
 
-        <button type="button" class="btn-nav btn-next">
-            <?php _e('Selanjutnya', 'ai-soal-edu'); ?>
-        </button>
+        <div class="quiz-banner-alert" id="quiz-banner-alert" style="display: none;" role="status" aria-live="polite"></div>
 
-        <button type="button" class="btn-nav btn-submit-quiz" style="display: none;">
-            <?php _e('Selesai', 'ai-soal-edu'); ?>
-        </button>
+        <div class="quiz-progress-bar-wrap">
+            <div class="quiz-progress-track">
+                <div class="quiz-progress-fill" id="quiz-progress-fill" style="width: 0%;"></div>
+            </div>
+            <div class="quiz-progress-summary" id="quiz-progress-summary">0 / 0 terjawab</div>
+        </div>
+
+        <div class="quiz-motivation-strip" id="quiz-motivation-strip" aria-live="polite">
+            <?php echo AI_Soal_Edu_Icons::get('sparkles', 'ai-soal-icon-accent'); ?>
+            <span id="quiz-motivation-text"><?php esc_html_e('Tarik napas dalam, baca setiap soal dengan teliti. Kamu pasti bisa!', 'ai-soal-edu'); ?></span>
+        </div>
+
+        <div class="quiz-layout">
+            <div class="quiz-main">
+                <div class="question-container font-size-md" id="quiz-question-container"></div>
+
+                <div class="quiz-navigation">
+                    <button type="button" class="btn-nav btn-prev" disabled>
+                        <?php echo AI_Soal_Edu_Icons::get('arrow-left'); ?> <?php esc_html_e('Sebelumnya', 'ai-soal-edu'); ?>
+                    </button>
+
+                    <div class="quiz-center-actions">
+                        <button type="button" class="btn-nav btn-flag-question" id="btn-flag-question" title="<?php esc_attr_e('Tandai soal ini untuk ditinjau ulang (Pintasan: F)', 'ai-soal-edu'); ?>">
+                            <?php echo AI_Soal_Edu_Icons::get('flag'); ?> <?php esc_html_e('Ragu-ragu', 'ai-soal-edu'); ?>
+                        </button>
+                        <button type="button" class="btn-nav btn-check-practice" id="btn-check-practice" style="display: none;">
+                            <?php echo AI_Soal_Edu_Icons::get('search'); ?> <?php esc_html_e('Periksa Jawaban', 'ai-soal-edu'); ?>
+                        </button>
+                    </div>
+
+                    <div class="quiz-progress">
+                        <?php esc_html_e('Soal', 'ai-soal-edu'); ?> <span id="current-question">1</span> / <span id="total-questions">1</span>
+                    </div>
+
+                    <button type="button" class="btn-nav btn-next">
+                        <?php esc_html_e('Selanjutnya', 'ai-soal-edu'); ?> <?php echo AI_Soal_Edu_Icons::get('arrow-right'); ?>
+                    </button>
+
+                    <button type="button" class="btn-nav btn-submit btn-submit-quiz" style="display: none;">
+                        <?php echo AI_Soal_Edu_Icons::get('check-circle'); ?> <?php esc_html_e('Selesai', 'ai-soal-edu'); ?>
+                    </button>
+                </div>
+
+                <div class="exam-shortcuts-hint">
+                    <?php echo AI_Soal_Edu_Icons::get('keyboard'); ?>
+                    <span>
+                        <?php esc_html_e('Pintasan Fokus:', 'ai-soal-edu'); ?>
+                        <kbd>A</kbd>–<kbd>D</kbd> <?php esc_html_e('pilih jawaban', 'ai-soal-edu'); ?> &bull;
+                        <kbd><?php echo AI_Soal_Edu_Icons::get('arrow-left', 'ai-soal-icon-xs'); ?></kbd>
+                        <kbd><?php echo AI_Soal_Edu_Icons::get('arrow-right', 'ai-soal-icon-xs'); ?></kbd> <?php esc_html_e('pindah soal', 'ai-soal-edu'); ?> &bull;
+                        <kbd>F</kbd> <?php esc_html_e('ragu-ragu', 'ai-soal-edu'); ?> &bull;
+                        <kbd>Esc</kbd> <?php esc_html_e('keluar Mode Fokus', 'ai-soal-edu'); ?>
+                    </span>
+                </div>
+            </div>
+
+            <aside class="quiz-sidebar" aria-label="<?php esc_attr_e('Navigasi Nomor Soal', 'ai-soal-edu'); ?>">
+                <h4><?php echo AI_Soal_Edu_Icons::get('compass'); ?> <?php esc_html_e('Peta Soal', 'ai-soal-edu'); ?></h4>
+                <div class="sidebar-quick-stats">
+                    <span class="sq-item is-ans"><strong id="stat-answered">0</strong> <?php esc_html_e('Dijawab', 'ai-soal-edu'); ?></span>
+                    <span class="sq-item is-flag"><strong id="stat-flagged">0</strong> <?php esc_html_e('Ragu', 'ai-soal-edu'); ?></span>
+                    <span class="sq-item is-rem"><strong id="stat-remaining">0</strong> <?php esc_html_e('Sisa', 'ai-soal-edu'); ?></span>
+                </div>
+                <div class="question-navigator-grid" id="question-navigator-grid"></div>
+                <div class="navigator-legend">
+                    <span><i class="legend-dot answered"></i> <?php esc_html_e('Sudah Dijawab', 'ai-soal-edu'); ?></span>
+                    <span><i class="legend-dot flagged"></i> <?php esc_html_e('Ragu-ragu', 'ai-soal-edu'); ?></span>
+                    <span><i class="legend-dot empty"></i> <?php esc_html_e('Belum Dijawab', 'ai-soal-edu'); ?></span>
+                </div>
+                <button type="button" class="btn-nav btn-submit btn-submit-sidebar" id="btn-submit-sidebar">
+                    <?php echo AI_Soal_Edu_Icons::get('check-circle'); ?> <?php esc_html_e('Kumpulkan Jawaban', 'ai-soal-edu'); ?>
+                </button>
+            </aside>
+        </div>
+    </div>
+
+    <div class="quiz-instructions" id="quiz-instructions-box">
+        <h4><?php echo AI_Soal_Edu_Icons::get('pin'); ?> <?php esc_html_e('Petunjuk Konsentrasi & Pengerjaan:', 'ai-soal-edu'); ?></h4>
+        <ul id="quiz-instructions-list">
+            <li><?php esc_html_e('Aktifkan "Mode Fokus" di pojok kanan atas untuk tampilan bebas gangguan seperti ruang ujian CBT.', 'ai-soal-edu'); ?></li>
+            <li><?php esc_html_e('Gunakan tombol "Ragu-ragu" untuk menandai soal yang ingin dicek ulang sebelum dikumpulkan.', 'ai-soal-edu'); ?></li>
+            <li><?php esc_html_e('Progres jawaban tersimpan otomatis di browser selama sesi berlangsung.', 'ai-soal-edu'); ?></li>
+            <li><?php esc_html_e('Setelah selesai, lihat skor, evaluasi khusus soal yang salah, dan kerjakan ulang bagian yang belum tepat.', 'ai-soal-edu'); ?></li>
+        </ul>
     </div>
 </div>
-
-<!-- Quiz Instructions -->
-<div class="quiz-instructions" style="margin-top: 20px; padding: 15px; background: #fff3cd; border: 1px solid #ffeaa7; border-radius: 6px;">
-    <h4 style="margin-top: 0; color: #856404;"><?php _e('Petunjuk:', 'ai-soal-edu'); ?></h4>
-    <ul style="margin: 0; padding-left: 20px; color: #856404;">
-        <li><?php _e('Pilih satu jawaban yang paling benar untuk setiap soal.', 'ai-soal-edu'); ?></li>
-        <li><?php _e('Gunakan tombol Navigasi untuk berpindah antar soal.', 'ai-soal-edu'); ?></li>
-        <li><?php _e('Waktu akan berjalan terus, pastikan untuk menyelesaikan dalam batas waktu.', 'ai-soal-edu'); ?></li>
-        <li><?php _e('Klik "Selesai" untuk mengakhiri kuis dan melihat hasil.', 'ai-soal-edu'); ?></li>
-        <li><?php _e('Skor akan dihitung otomatis setelah kuis selesai.', 'ai-soal-edu'); ?></li>
-    </ul>
-</div>
-
-<script type="text/javascript">
-/**
- * Initialize quiz when DOM is ready
- */
-document.addEventListener('DOMContentLoaded', function() {
-    // Quiz will be initialized by the main JavaScript file
-    console.log('Quiz board template loaded for session: <?php echo $session_id; ?>');
-});
-</script>
